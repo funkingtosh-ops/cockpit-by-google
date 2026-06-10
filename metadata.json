@@ -1,0 +1,6 @@
+{
+  "name": "WinQuant Dashboard",
+  "description": "Cockpit Quant and Mesa Operacional",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
