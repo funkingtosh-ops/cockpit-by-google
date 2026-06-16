@@ -8,6 +8,7 @@
     "api": "tsx watch server/index.ts",
     "api:build": "tsx --eval \"import('./server/index.ts')\"",
     "start": "bash start-servers.sh",
+    "test:api": "node test-api.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
