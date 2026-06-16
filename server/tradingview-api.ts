@@ -5,6 +5,7 @@
 
 import express, { Request, Response } from 'express';
 import cors from 'cors';
+import { Server as HTTPServer } from 'http';
 import { TradingViewClient } from './tradingview-client';
 
 export interface ApiResponse<T> {
@@ -16,12 +17,14 @@ export interface ApiResponse<T> {
 
 export class TradingViewAPIServer {
   private app: express.Application;
+  private httpServer: HTTPServer | null = null;
   private client: TradingViewClient;
   private port: number;
   private activeSubscriptions: Map<string, NodeJS.Timeout> = new Map();
 
-  constructor(port: number = 4000) {
+  constructor(port: number = 4000, httpServer?: HTTPServer) {
     this.app = express();
+    this.httpServer = httpServer || null;
     this.port = port;
     this.client = new TradingViewClient();
 
@@ -280,11 +283,44 @@ export class TradingViewAPIServer {
         timestamp: Date.now()
       } as ApiResponse<any>);
     });
+
+    // Feed health check
+    this.app.get('/feed/health', (req: Request, res: Response) => {
+      res.json({
+        success: true,
+        data: {
+          status: 'ok',
+          timestamp: Date.now(),
+          note: 'WebSocket feed available at ws://localhost:PORT/feed'
+        },
+        timestamp: Date.now()
+      });
+    });
   }
 
-  public start(): void {
-    this.app.listen(this.port, () => {
-      console.log(`
+  public async start(): Promise<void> {
+    return new Promise((resolve) => {
+      // If httpServer was provided, use it (for integrated server)
+      if (this.httpServer) {
+        this.httpServer.on('request', this.app);
+        this.httpServer.listen(this.port, () => {
+          console.log(`
+╔════════════════════════════════════════════════════════════╗
+║    TradingView API + WebSocket Server Running              ║
+╠════════════════════════════════════════════════════════════╣
+║ API Port:     http://localhost:${this.port}                ║
+║ WebSocket:    ws://localhost:${this.port}/feed             ║
+║ Health:       GET http://localhost:${this.port}/health     ║
+║ Feed Health:  GET http://localhost:${this.port}/feed/health║
+║ Feed Status:  GET http://localhost:${this.port}/feed/stats ║
+╚════════════════════════════════════════════════════════════╝
+          `);
+          resolve();
+        });
+      } else {
+        // Otherwise, create standalone server
+        this.app.listen(this.port, () => {
+          console.log(`
 ╔════════════════════════════════════════════════════════════╗
 ║       TradingView API Server Running                       ║
 ╠════════════════════════════════════════════════════════════╣
@@ -295,8 +331,17 @@ export class TradingViewAPIServer {
 ║ Search:   GET http://localhost:${this.port}/api/search?q=query
 ║ Quotes:   POST http://localhost:${this.port}/api/quotes    ║
 ╚════════════════════════════════════════════════════════════╝
-      `);
+          `);
+          resolve();
+        });
+      }
     });
+  }
+
+  public stop(): void {
+    if (this.httpServer) {
+      this.httpServer.close();
+    }
   }
 
   public getApp(): express.Application {
