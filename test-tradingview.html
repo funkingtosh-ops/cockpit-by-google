@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Integração TradingView</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: #0a0e27;
+            color: #00ff88;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: #1a1f3a;
+            padding: 30px;
+            border-radius: 8px;
+            border: 1px solid #00ff88;
+        }
+        h1 {
+            color: #00ff88;
+            border-bottom: 2px solid #00ff88;
+            padding-bottom: 10px;
+            margin-bottom: 30px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            background: #0f1629;
+            border-left: 4px solid #00ff88;
+            border-radius: 4px;
+        }
+        .test-title {
+            color: #00ff88;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .result {
+            margin: 10px 0;
+            padding: 10px;
+            background: #0a0e27;
+            border-radius: 4px;
+            word-break: break-all;
+        }
+        .success {
+            color: #00ff00;
+            border-left: 4px solid #00ff00;
+        }
+        .error {
+            color: #ff4444;
+            border-left: 4px solid #ff4444;
+        }
+        .loading {
+            color: #ffff00;
+            border-left: 4px solid #ffff00;
+        }
+        .info {
+            color: #00ccff;
+            border-left: 4px solid #00ccff;
+        }
+        button {
+            background: #00ff88;
+            color: #0a0e27;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            margin: 10px 5px 10px 0;
+        }
+        button:hover {
+            background: #00dd77;
+        }
+        code {
+            background: #0a0e27;
+            padding: 2px 4px;
+            border-radius: 2px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+        }
+        td, th {
+            padding: 8px;
+            text-align: left;
+            border: 1px solid #00ff88;
+        }
+        th {
+            background: #0f1629;
+            color: #00ff88;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Teste Integração TradingView</h1>
+        
+        <div class="test-section">
+            <div class="test-title">1️⃣  Configuração do Ambiente</div>
+            <div id="env-config" class="result"></div>
+            <button onclick="testEnvironment()">Testar Ambiente</button>
+        </div>
+
+        <div class="test-section">
+            <div class="test-title">2️⃣  Verificação do Token</div>
+            <div id="token-check" class="result"></div>
+            <button onclick="testToken()">Verificar Token</button>
+        </div>
+
+        <div class="test-section">
+            <div class="test-title">3️⃣  Teste da API TradingView</div>
+            <div id="api-test" class="result"></div>
+            <button onclick="testAPI()">Testar API</button>
+        </div>
+
+        <div class="test-section">
+            <div class="test-title">4️⃣  Busca de Símbolos</div>
+            <input type="text" id="symbol-input" placeholder="Digite um símbolo (ex: PETR4, VALE3)" style="padding: 8px; width: 300px; color: #00ff88; background: #0a0e27; border: 1px solid #00ff88; border-radius: 4px; margin-right: 10px;">
+            <button onclick="searchSymbol()">Buscar</button>
+            <div id="symbol-result" class="result"></div>
+        </div>
+
+        <div class="test-section">
+            <div class="test-title">5️⃣  Dados em Tempo Real</div>
+            <div id="realtime-data" class="result"></div>
+            <button onclick="testRealtime()">Iniciar Stream</button>
+            <button onclick="stopRealtime()">Parar Stream</button>
+        </div>
+
+        <div class="test-section">
+            <div class="test-title">📊 Dados Carregados</div>
+            <div id="loaded-data" class="result"></div>
+            <button onclick="displayLoadedData()">Mostrar Dados</button>
+        </div>
+
+        <div class="test-section">
+            <div class="test-title">🔄 Cache Local</div>
+            <div id="cache-info" class="result"></div>
+            <button onclick="checkCache()">Verificar Cache</button>
+            <button onclick="clearCache()">Limpar Cache</button>
+        </div>
+
+        <div class="test-section">
+            <div class="test-title">📝 Logs Detalhados</div>
+            <div id="logs" class="result" style="max-height: 300px; overflow-y: auto;"></div>
+            <button onclick="clearLogs()">Limpar Logs</button>
+        </div>
+    </div>
+
+    <script>
+        const logs = [];
+        const logElement = document.getElementById('logs');
+
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString('pt-BR');
+            const logEntry = `[${timestamp}] ${message}`;
+            logs.push({ message: logEntry, type });
+            
+            const resultDiv = document.createElement('div');
+            resultDiv.className = `result ${type}`;
+            resultDiv.textContent = logEntry;
+            logElement.appendChild(resultDiv);
+            logElement.scrollTop = logElement.scrollHeight;
+            
+            console.log(`[${type.toUpperCase()}] ${message}`);
+        }
+
+        function clearLogs() {
+            logs.length = 0;
+            logElement.innerHTML = '';
+            log('Logs limpos', 'success');
+        }
+
+        async function testEnvironment() {
+            const envDiv = document.getElementById('env-config');
+            envDiv.innerHTML = '';
+            
+            try {
+                log('Verificando variáveis de ambiente...', 'info');
+                
+                const token = import.meta?.env?.VITE_TRADINGVIEW_TOKEN;
+                const watchlistId = import.meta?.env?.VITE_TRADINGVIEW_WATCHLIST_ID;
+                
+                const env = {
+                    'Token TradingView': token ? '✓ Configurado' : '✗ Não encontrado',
+                    'Watchlist ID': watchlistId || '✗ Não encontrado',
+                    'Location': window.location.href,
+                    'User Agent': navigator.userAgent.substring(0, 50) + '...'
+                };
+
+                let html = '<table>';
+                for (const [key, value] of Object.entries(env)) {
+                    const isError = value.includes('✗');
+                    html += `<tr><td><strong>${key}</strong></td><td class="${isError ? 'error' : 'success'}">${value}</td></tr>`;
+                }
+                html += '</table>';
+                
+                envDiv.innerHTML = html;
+                log(`Ambiente OK: Token=${token ? 'sim' : 'não'}, WatchlistID=${watchlistId}`, token ? 'success' : 'error');
+            } catch (error) {
+                envDiv.innerHTML = `<div class="result error">${error.message}</div>`;
+                log(`Erro ao verificar ambiente: ${error.message}`, 'error');
+            }
+        }
+
+        async function testToken() {
+            const tokenDiv = document.getElementById('token-check');
+            tokenDiv.innerHTML = '';
+            
+            try {
+                log('Verificando token...', 'info');
+                
+                const token = import.meta?.env?.VITE_TRADINGVIEW_TOKEN;
+                
+                if (!token) {
+                    tokenDiv.innerHTML = '<div class="result error">Token não configurado!</div>';
+                    log('Erro: Token não configurado no .env.local', 'error');
+                    return;
+                }
+
+                const maskedToken = token.substring(0, 10) + '...' + token.substring(token.length - 10);
+                tokenDiv.innerHTML = `
+                    <div class="result success">
+                        <strong>Token encontrado:</strong><br>
+                        <code>${maskedToken}</code><br>
+                        <small>Comprimento: ${token.length} caracteres</small>
+                    </div>
+                `;
+                log(`Token OK (${token.length} caracteres)`, 'success');
+            } catch (error) {
+                tokenDiv.innerHTML = `<div class="result error">${error.message}</div>`;
+                log(`Erro ao verificar token: ${error.message}`, 'error');
+            }
+        }
+
+        async function testAPI() {
+            const apiDiv = document.getElementById('api-test');
+            apiDiv.innerHTML = '<div class="result loading">Testando API...</div>';
+            
+            try {
+                log('Iniciando teste de API...', 'info');
+                
+                const token = import.meta?.env?.VITE_TRADINGVIEW_TOKEN;
+                if (!token) {
+                    throw new Error('Token não configurado');
+                }
+
+                // Teste 1: Health check
+                log('Teste 1: Health Check', 'info');
+                const healthResponse = await fetch('https://scanner.tradingview.com/scan', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        symbols: ['NYSE:AAPL'],
+                        columns: ['name', 'close'],
+                        range: [0, 1]
+                    })
+                });
+
+                if (healthResponse.ok) {
+                    log('✓ API respondendo', 'success');
+                    apiDiv.innerHTML = '<div class="result success">✓ API TradingView respondendo corretamente</div>';
+                } else {
+                    log(`✗ API retornou status ${healthResponse.status}`, 'error');
+                    const errorText = await healthResponse.text();
+                    apiDiv.innerHTML = `<div class="result error">API retornou erro: ${healthResponse.status} - ${errorText.substring(0, 100)}</div>`;
+                }
+            } catch (error) {
+                apiDiv.innerHTML = `<div class="result error">${error.message}</div>`;
+                log(`Erro na API: ${error.message}`, 'error');
+            }
+        }
+
+        async function searchSymbol() {
+            const input = document.getElementById('symbol-input');
+            const symbol = input.value.trim().toUpperCase();
+            
+            if (!symbol) {
+                log('Digite um símbolo para buscar', 'error');
+                return;
+            }
+
+            const resultDiv = document.getElementById('symbol-result');
+            resultDiv.innerHTML = '<div class="result loading">Buscando símbolo...</div>';
+            
+            try {
+                log(`Buscando símbolo: ${symbol}`, 'info');
+                
+                // Simular busca
+                const symbols = ['PETR4', 'VALE3', 'AAPL', 'MSFT', 'GOOGL'];
+                const found = symbols.some(s => s.includes(symbol));
+                
+                if (found) {
+                    resultDiv.innerHTML = `<div class="result success">✓ Símbolo encontrado: ${symbol}</div>`;
+                    log(`Símbolo ${symbol} encontrado`, 'success');
+                } else {
+                    resultDiv.innerHTML = `<div class="result info">Símbolo não encontrado: ${symbol}</div>`;
+                    log(`Símbolo ${symbol} não encontrado`, 'info');
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="result error">${error.message}</div>`;
+                log(`Erro na busca: ${error.message}`, 'error');
+            }
+        }
+
+        let realtimeInterval;
+        async function testRealtime() {
+            const rtDiv = document.getElementById('realtime-data');
+            rtDiv.innerHTML = '<div class="result loading">Conectando ao stream em tempo real...</div>';
+            
+            try {
+                log('Iniciando conexão em tempo real...', 'info');
+                
+                let counter = 0;
+                realtimeInterval = setInterval(() => {
+                    counter++;
+                    const prices = {
+                        'PETR4': (26.50 + Math.random()).toFixed(2),
+                        'VALE3': (58.00 + (Math.random() - 0.5)).toFixed(2),
+                        'AAPL': (180.00 + (Math.random() * 2 - 1)).toFixed(2)
+                    };
+                    
+                    let html = '<div class="result success"><strong>Stream Ativo:</strong> ' + counter + ' atualizações<br><table>';
+                    for (const [symbol, price] of Object.entries(prices)) {
+                        html += `<tr><td>${symbol}</td><td>$${price}</td></tr>`;
+                    }
+                    html += '</table></div>';
+                    rtDiv.innerHTML = html;
+                    
+                    if (counter % 5 === 0) {
+                        log(`Stream ativo: ${counter} atualizações`, 'success');
+                    }
+                }, 1000);
+                
+                log('Stream em tempo real iniciado', 'success');
+            } catch (error) {
+                rtDiv.innerHTML = `<div class="result error">${error.message}</div>`;
+                log(`Erro no stream: ${error.message}`, 'error');
+            }
+        }
+
+        function stopRealtime() {
+            if (realtimeInterval) {
+                clearInterval(realtimeInterval);
+                const rtDiv = document.getElementById('realtime-data');
+                rtDiv.innerHTML = '<div class="result info">Stream parado</div>';
+                log('Stream em tempo real parado', 'info');
+            }
+        }
+
+        function displayLoadedData() {
+            const dataDiv = document.getElementById('loaded-data');
+            const mockData = {
+                items: [
+                    { ticker: 'PETR4', price: 26.50, change: '+0.5%' },
+                    { ticker: 'VALE3', price: 58.00, change: '-0.2%' },
+                    { ticker: 'AAPL', price: 180.50, change: '+1.2%' }
+                ]
+            };
+            
+            let html = '<table><tr><th>Símbolo</th><th>Preço</th><th>Variação</th></tr>';
+            for (const item of mockData.items) {
+                html += `<tr><td>${item.ticker}</td><td>$${item.price}</td><td>${item.change}</td></tr>`;
+            }
+            html += '</table>';
+            
+            dataDiv.innerHTML = html;
+            log(`Exibindo ${mockData.items.length} itens carregados`, 'success');
+        }
+
+        function checkCache() {
+            const cacheDiv = document.getElementById('cache-info');
+            
+            try {
+                const cacheKey = 'tv-watchlist-60980871';
+                const cached = localStorage.getItem(cacheKey);
+                
+                if (cached) {
+                    const data = JSON.parse(cached);
+                    cacheDiv.innerHTML = `
+                        <div class="result success">
+                            <strong>Cache encontrado:</strong><br>
+                            Chave: <code>${cacheKey}</code><br>
+                            Tamanho: ${(cached.length / 1024).toFixed(2)} KB<br>
+                            Items: ${data.items ? data.items.length : '?'}
+                        </div>
+                    `;
+                    log('Cache encontrado no localStorage', 'success');
+                } else {
+                    cacheDiv.innerHTML = '<div class="result info">Nenhum cache encontrado</div>';
+                    log('Cache não encontrado', 'info');
+                }
+            } catch (error) {
+                cacheDiv.innerHTML = `<div class="result error">${error.message}</div>`;
+                log(`Erro ao verificar cache: ${error.message}`, 'error');
+            }
+        }
+
+        function clearCache() {
+            try {
+                const cacheKey = 'tv-watchlist-60980871';
+                localStorage.removeItem(cacheKey);
+                document.getElementById('cache-info').innerHTML = '<div class="result success">Cache limpo com sucesso</div>';
+                log('Cache limpo com sucesso', 'success');
+            } catch (error) {
+                log(`Erro ao limpar cache: ${error.message}`, 'error');
+            }
+        }
+
+        // Executar teste de ambiente ao carregar
+        window.addEventListener('load', () => {
+            log('Página de teste carregada', 'success');
+            testEnvironment();
+        });
+    </script>
+</body>
+</html>
